@@ -17,11 +17,7 @@ import GetCookies from "./get-cookies";
 import SetCookies from "./set-cookies";
 import Header from "./header";
 import Basic from "./basic";
-import { query } from "@workspace/types/query-type";
-import { body } from "@workspace/types/body-type";
-
-type QueryField = query & { id: number };
-type BodyField = body & { id: number };
+import { QueryField, BodyField } from "../type";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 

@@ -1,37 +1,52 @@
 
-import { Trash2, Plus } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import React from "react";
 
 import TextInput from "./components/TextInput";
 import SelectInput from "./components/SelectInput";
 import Toggle from "./components/Toggle";
 import ErrorEditor from "./components/ErrorEditor";
+import AddFieldButton from "./components/AddFieldButton";
 
 import removeRecordField from "../util/removeRecordField";
 import renameRecordField from "../util/renameRecordField";
-import makeError from "../util/makeError";
 import updateRecordField from "../util/updateRecordField";
-import AddFieldButton from "./components/AddFieldButton";
+import makeError from "../util/makeError";
 
-type BodyRecord = Record<string, any>;
+import { BodyField, FieldType } from "../type";
+
+type BodyRecord = Record<string, BodyField>;
 
 type BodyProps = {
     bodyKey: string;
-    field: any;
+    field: BodyField;
     setBody: React.Dispatch<React.SetStateAction<BodyRecord>>;
+    nestingLevel?: number;
 };
+
+const fieldTypes: FieldType[] = [
+    "string",
+    "number",
+    "boolean",
+    "url",
+    "json",
+];
 
 export default function Body({
     bodyKey,
     field,
     setBody,
+    nestingLevel = 0,
 }: BodyProps) {
 
-    // Updates nested JSON body without affecting other parent fields
-    const setNestedBody: React.Dispatch<React.SetStateAction<BodyRecord>> = (action) => {
+    // Update nested JSON body
+    const setNestedBody: React.Dispatch<
+        React.SetStateAction<BodyRecord>
+    > = (action) => {
         setBody((prev) => {
             const currentField = prev[bodyKey];
-            const currentBody = currentField.type?.body || {};
+
+            const currentBody = currentField.type.body || {};
 
             const updatedBody =
                 typeof action === "function"
@@ -44,11 +59,11 @@ export default function Body({
                     ...currentField.type,
                     body: updatedBody,
                 },
-            });
+            } as BodyField);
         });
     };
 
-    // Add a new property
+    // Add nested property
     const addNestedField = () => {
         setNestedBody((prev) => {
             let newKey = "newField";
@@ -61,11 +76,13 @@ export default function Body({
             return {
                 ...prev,
                 [newKey]: {
+                    id: Date.now(),
                     type: {
                         type: "string",
                         error: makeError(),
                     },
                     required: false,
+                    error: makeError(),
                 },
             };
         });
@@ -109,36 +126,30 @@ export default function Body({
 
                 <SelectInput
                     label="Data Type"
-                    value={field.type?.type || "string"}
+                    value={field.type.type}
                     onChange={(v) =>
                         setBody((prev) =>
                             updateRecordField(prev, bodyKey, {
                                 ...field,
                                 type: {
                                     ...field.type,
-                                    type: v,
-                                    error: field.type?.error || makeError(),
-                                    ...(v === "json" && {
-                                        body: field.type?.body || {},
-                                    }),
+                                    type: v as FieldType,
+                                    body:
+                                        v === "json"
+                                            ? field.type.body || {}
+                                            : undefined,
                                 },
-                            })
+                            } as BodyField)
                         )
                     }
-                    options={[
-                        "string",
-                        "number",
-                        "boolean",
-                        "url",
-                        "json",
-                    ]}
+                    options={fieldTypes}
                 />
             </div>
 
-            {/* Type Error */}
+            {/* Data Type Error */}
             <ErrorEditor
                 title="Data Type Error"
-                value={field.type?.error || makeError()}
+                value={field.type.error}
                 onChange={(v) =>
                     setBody((prev) =>
                         updateRecordField(prev, bodyKey, {
@@ -169,7 +180,7 @@ export default function Body({
             {field.required && (
                 <ErrorEditor
                     title="Required Validation Error"
-                    value={field.error || makeError()}
+                    value={field.error}
                     onChange={(v) =>
                         setBody((prev) =>
                             updateRecordField(prev, bodyKey, {
@@ -198,7 +209,7 @@ export default function Body({
                                         error: makeError(),
                                     }
                                     : undefined,
-                            })
+                            } as BodyField)
                         )
                     }
                 />
@@ -217,10 +228,10 @@ export default function Body({
                                     updateRecordField(prev, bodyKey, {
                                         ...field,
                                         equals: {
-                                            ...field.equals,
+                                            ...field.equals!,
                                             value: v,
                                         },
-                                    })
+                                    } as BodyField)
                                 )
                             }
                             placeholder="Expected value"
@@ -228,16 +239,16 @@ export default function Body({
 
                         <ErrorEditor
                             title="Equals Validation Error"
-                            value={field.equals.error || makeError()}
+                            value={field.equals.error}
                             onChange={(v) =>
                                 setBody((prev) =>
                                     updateRecordField(prev, bodyKey, {
                                         ...field,
                                         equals: {
-                                            ...field.equals,
+                                            ...field.equals!,
                                             error: v,
                                         },
-                                    })
+                                    } as BodyField)
                                 )
                             }
                         />
@@ -246,22 +257,18 @@ export default function Body({
             </div>
 
             {/* Recursive JSON Body */}
-            {field.type?.type === "json" && (
-                <div className="border border-gray-200 rounded-lg p-3 space-y-3">
-
+            {field.type.type === "json" && (
+                <div
+                    className={`border ${
+                        nestingLevel % 2 === 0
+                            ? "bg-gray-100"
+                            : "bg-white"
+                    } border-gray-200 rounded-lg p-3 space-y-3`}
+                >
                     <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold text-gray-700">
                             Nested Properties
                         </p>
-
-                        {/* <button
-                            type="button"
-                            onClick={addNestedField}
-                            className="flex items-center gap-1 text-xs text-gray-600 hover:text-black"
-                        >
-                            <Plus size={14} />
-                            Add Field
-                        </button> */}
                     </div>
 
                     {Object.entries(field.type.body || {}).length === 0 ? (
@@ -273,7 +280,8 @@ export default function Body({
                             {Object.entries(field.type.body || {}).map(
                                 ([key, nestedField]) => (
                                     <Body
-                                        key={key}
+                                        key={nestedField.id}
+                                        nestingLevel={nestingLevel + 1}
                                         bodyKey={key}
                                         field={nestedField}
                                         setBody={setNestedBody}
@@ -289,7 +297,6 @@ export default function Body({
                     />
                 </div>
             )}
-
         </div>
     );
 }

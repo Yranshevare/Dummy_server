@@ -3,8 +3,8 @@ export default function addRecordField<T>(data: Record<string, T>, value: T): Re
     let index = 1;
 
     while (key in data) {
-        key = `newField${index}`;
+        key = `${index}newField`;
     }
 
-    return { ...data, [key]: { ...value, id: index } };
+    return { ...data, [key]: { ...value, id: index++ } };
 }
