@@ -100,10 +100,9 @@ export default function NavBar() {
                                         group flex items-center gap-3 rounded-xl px-3 py-2.5
                                         text-sm transition-all duration-200
                                         group-data-[collapsible=icon]:justify-center
-                                        ${
-                                            isActive
-                                                ? "bg-gray-900 font-semibold text-white shadow-sm"
-                                                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                                        ${isActive
+                                            ? "bg-gray-900 font-semibold text-white shadow-sm"
+                                            : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                                         }
                                     `}
                                 >
@@ -137,10 +136,9 @@ export default function NavBar() {
                         flex items-center gap-3 rounded-xl px-3 py-2.5
                         text-sm transition-all duration-200
                         group-data-[collapsible=icon]:justify-center
-                        ${
-                            isActiveRoute("/settings")
-                                ? "bg-gray-900 font-semibold text-white shadow-sm"
-                                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                        ${isActiveRoute("/settings")
+                            ? "bg-gray-900 font-semibold text-white shadow-sm"
+                            : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                         }
                     `}
                 >
