@@ -68,6 +68,10 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
         };
     }, [params]);
 
+    useEffect(() => {
+        console.log(query);
+    }, [query]);
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setFormError("");
