@@ -18,8 +18,10 @@ import SetCookies from "./set-cookies";
 import Header from "./header";
 import Basic from "./basic";
 import { query } from "@workspace/types/query-type";
+import { body } from "@workspace/types/body-type";
 
 type QueryField = query & { id: number };
+type BodyField = body & { id: number };
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 
@@ -30,7 +32,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
     const [route, setRoute] = useState("");
 
     const [query, setQuery] = useState<Record<string, QueryField>>({});
-    const [body, setBody] = useState<Record<string, any>>({});
+    const [body, setBody] = useState<Record<string, BodyField>>({});
     const [getCookies, setGetCookies] = useState<Record<string, any>>({});
     const [setCookies, setSetCookies] = useState<Record<string, any>>({});
 
@@ -158,7 +160,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 {/* Body */}
                 <Section title="Request Body" description="Define request payload fields and validation rules" icon={FileJson} optional>
                     {Object.entries(body).map(([key, field]) => (
-                        <Body key={key} field={field} setBody={setBody} />
+                        <Body key={field.id} bodyKey={key} field={field} setBody={setBody} />
                     ))}
 
                     <AddFieldButton
@@ -166,6 +168,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                         onClick={() =>
                             setBody((prev) =>
                                 addRecordField(prev, {
+                                    id: 0,
                                     type: {
                                         type: "string",
                                         error: makeError(),
