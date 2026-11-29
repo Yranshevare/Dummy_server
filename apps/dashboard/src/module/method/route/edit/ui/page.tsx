@@ -4,12 +4,14 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileJson, Cookie, Code2, Save } from "lucide-react";
 import type { apiData } from "@workspace/types/api-type";
-import { Method } from "../type";
+import type { body as ApiBody } from "@workspace/types/body-type";
+import type { query as ApiQuery } from "@workspace/types/query-type";
+import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import makeError from "../util/makeError";
 import AddFieldButton from "./components/AddFieldButton";
-import addRecordField from "../util/addRecordField";
+import { addArrayField } from "../util/arrayField";
 import TextArea from "./components/TextArea";
 import Query from "./Query";
 import Body from "./body";
@@ -17,9 +19,48 @@ import GetCookies from "./get-cookies";
 import SetCookies from "./set-cookies";
 import Header from "./header";
 import Basic from "./basic";
-import { QueryField, BodyField } from "../type";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
+
+function queryFieldsToRecord(fields: QueryEntry[]): Record<string, ApiQuery> {
+    const record: Record<string, ApiQuery> = {};
+
+    fields.forEach(({ key, id, ...field }) => {
+        record[key] = field;
+    });
+
+    return record;
+}
+
+function bodyFieldsToRecord(fields: BodyEntry[]): Record<string, ApiBody> {
+    const record: Record<string, ApiBody> = {};
+
+    fields.forEach(({ key, id, ...field }) => {
+        const { body: nestedFields, ...type } = field.type;
+        record[key] = {
+            ...field,
+            type: nestedFields ? { ...type, body: bodyFieldsToRecord(nestedFields) } : type,
+        };
+    });
+
+    return record;
+}
+
+function getCookieFieldsToRecord(fields: GetCookieEntry[]): NonNullable<apiData["getCookies"]> {
+    return Object.fromEntries(fields.map(({ key, id, ...cookie }) => [key, cookie]));
+}
+
+function setCookieFieldsToRecord(fields: SetCookieEntry[]): NonNullable<apiData["setCookies"]> {
+    return Object.fromEntries(fields.map(({ key, id, ...cookie }) => [key, cookie]));
+}
+
+function hasDuplicateKeys(fields: { key: string }[]): boolean {
+    return new Set(fields.map((field) => field.key)).size !== fields.length;
+}
+
+function hasDuplicateBodyKeys(fields: BodyEntry[]): boolean {
+    return hasDuplicateKeys(fields) || fields.some((field) => field.type.body && hasDuplicateBodyKeys(field.type.body));
+}
 
 export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
     const router = useRouter();
@@ -27,10 +68,10 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
     const [method, setMethod] = useState<Method>("get");
     const [route, setRoute] = useState("");
 
-    const [query, setQuery] = useState<Record<string, QueryField>>({});
-    const [body, setBody] = useState<Record<string, BodyField>>({});
-    const [getCookies, setGetCookies] = useState<Record<string, any>>({});
-    const [setCookies, setSetCookies] = useState<Record<string, any>>({});
+    const [query, setQuery] = useState<QueryEntry[]>([]);
+    const [body, setBody] = useState<BodyEntry[]>([]);
+    const [getCookies, setGetCookies] = useState<GetCookieEntry[]>([]);
+    const [setCookies, setSetCookies] = useState<SetCookieEntry[]>([]);
 
     const [response, setResponse] = useState("{}");
     const [responseStatus, setResponseStatus] = useState(200);
@@ -68,10 +109,6 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
         };
     }, [params]);
 
-    useEffect(() => {
-        console.log(query);
-    }, [query]);
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setFormError("");
@@ -95,19 +132,24 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
             return;
         }
 
+        if ([query, getCookies, setCookies].some(hasDuplicateKeys) || hasDuplicateBodyKeys(body)) {
+            setFormError("Field names must be unique within each section.");
+            return;
+        }
+
         const configuredApi: apiData = {
             method: method.toUpperCase() as apiData["method"],
             latency: latency ? Number(latency) : undefined,
             response: parsedResponse,
             responseStatus,
             // params: Object.keys(paramsData).length > 0 ? paramsData : undefined,
-            query: Object.keys(query).length > 0 ? query : undefined,
-            body: Object.keys(body).length > 0 ? body : undefined,
-            getCookies: Object.keys(getCookies).length > 0 ? getCookies : undefined,
-            setCookies: Object.keys(setCookies).length > 0 ? setCookies : undefined,
+            query: query.length > 0 ? queryFieldsToRecord(query) : undefined,
+            body: body.length > 0 ? bodyFieldsToRecord(body) : undefined,
+            getCookies: getCookies.length > 0 ? getCookieFieldsToRecord(getCookies) : undefined,
+            setCookies: setCookies.length > 0 ? setCookieFieldsToRecord(setCookies) : undefined,
         };
 
-        console.log("API Configuration:", configuredApi);
+        console.log("Final API Configuration:", configuredApi);
 
         // TODO: Call your API provider's create/save function here.
         // Example:
@@ -138,16 +180,15 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
                 {/* Query */}
                 <Section title="Query Parameters" description="Configure query string fields and their validation" icon={Code2} optional>
-                    {Object.entries(query).map(([key, field]) => (
-                        <Query key={field.id} queryKey={key} field={field} setQuery={setQuery} />
+                    {query.map((field) => (
+                        <Query key={field.id} field={field} setQuery={setQuery} />
                     ))}
 
                     <AddFieldButton
                         label="Add Query Parameter"
                         onClick={() =>
                             setQuery((prev) =>
-                                addRecordField(prev, {
-                                    id: 0,
+                                addArrayField(prev, {
                                     type: { type: "string", error: makeError() },
                                     required: false,
                                     error: makeError(),
@@ -159,16 +200,15 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
                 {/* Body */}
                 <Section title="Request Body" description="Define request payload fields and validation rules" icon={FileJson} optional>
-                    {Object.entries(body).map(([key, field]) => (
-                        <Body key={field.id} bodyKey={key} field={field} setBody={setBody} />
+                    {body.map((field) => (
+                        <Body key={field.id} field={field} setBody={setBody} />
                     ))}
 
                     <AddFieldButton
                         label="Add Body Field"
                         onClick={() =>
                             setBody((prev) =>
-                                addRecordField(prev, {
-                                    id: 0,
+                                addArrayField(prev, {
                                     type: {
                                         type: "string",
                                         error: makeError(),
@@ -183,15 +223,15 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
                 {/* Get Cookies */}
                 <Section title="Get Cookies" description="Define cookies expected in incoming requests" icon={Cookie} optional>
-                    {Object.entries(getCookies).map(([key, cookie]) => (
-                        <GetCookies key={key} cookie={cookie} setGetCookies={setGetCookies} />
+                    {getCookies.map((cookie) => (
+                        <GetCookies key={cookie.id} cookie={cookie} setGetCookies={setGetCookies} />
                     ))}
 
                     <AddFieldButton
                         label="Add Get Cookie"
                         onClick={() =>
                             setGetCookies((prev) =>
-                                addRecordField(prev, {
+                                addArrayField(prev, {
                                     type: { type: "string", error: makeError() },
                                     required: false,
                                     error: makeError(),
@@ -203,15 +243,15 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
                 {/* Set Cookies */}
                 <Section title="Set Cookies" description="Configure cookies sent in the API response" icon={Cookie} optional>
-                    {Object.entries(setCookies).map(([key, cookie]) => (
-                        <SetCookies key={key} cookie={cookie} setSetCookies={setSetCookies} />
+                    {setCookies.map((cookie) => (
+                        <SetCookies key={cookie.id} cookie={cookie} setSetCookies={setSetCookies} />
                     ))}
 
                     <AddFieldButton
                         label="Add Set Cookie"
                         onClick={() =>
                             setSetCookies((prev) =>
-                                addRecordField(prev, {
+                                addArrayField(prev, {
                                     value: "",
                                     path: "/",
                                     httpOnly: false,

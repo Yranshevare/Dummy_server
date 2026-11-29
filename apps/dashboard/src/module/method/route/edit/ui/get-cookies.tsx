@@ -1,22 +1,29 @@
 import React from "react";
-import removeRecordField from "../util/removeRecordField";
-import renameRecordField from "../util/renameRecordField";
 import SelectInput from "./components/SelectInput";
-import updateRecordField from "../util/updateRecordField";
 import { Trash2 } from "lucide-react";
 import TextInput from "./components/TextInput";
 import Toggle from "./components/Toggle";
 import makeError from "../util/makeError";
 import ErrorEditor from "./components/ErrorEditor";
+import { GetCookieEntry } from "../type";
+import { removeArrayField, renameArrayField, updateArrayField } from "../util/arrayField";
 
-export default function GetCookies({key, cookie, setGetCookies}:{key:string, cookie: any, setGetCookies: React.SetStateAction<(prev:any) => void>}) {
+export default function GetCookies({
+    cookie,
+    setGetCookies,
+}: {
+    cookie: GetCookieEntry;
+    setGetCookies: React.Dispatch<React.SetStateAction<GetCookieEntry[]>>;
+}) {
+    const cookieKey = cookie.key;
+
     return (
-        <div key={key} className="p-4 border border-gray-200 rounded-lg space-y-4">
+        <div className="p-4 border border-gray-200 rounded-lg space-y-4">
             <div className="flex justify-between items-center">
                 <p className="text-xs font-semibold text-gray-800">Cookie</p>
                 <button
                     type="button"
-                    onClick={() => setGetCookies((prev) => removeRecordField(prev, key))}
+                    onClick={() => setGetCookies((prev) => removeArrayField(prev, cookie.id))}
                     className="text-gray-400 hover:text-red-600"
                 >
                     <Trash2 size={15} />
@@ -26,8 +33,8 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <TextInput
                     label="Cookie Name"
-                    value={key}
-                    onChange={(v) => setGetCookies((prev) => renameRecordField(prev, key, v))}
+                    value={cookieKey}
+                    onChange={(v) => setGetCookies((prev) => renameArrayField(prev, cookie.id, v))}
                     placeholder="sessionId"
                 />
 
@@ -36,9 +43,9 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
                     value={cookie.type?.type || "string"}
                     onChange={(v) =>
                         setGetCookies((prev) =>
-                            updateRecordField(prev, key, {
+                            updateArrayField(prev, cookie.id, {
                                 ...cookie,
-                                type: { ...cookie.type, type: v },
+                                type: { ...cookie.type, type: v as GetCookieEntry["type"]["type"] },
                             })
                         )
                     }
@@ -49,7 +56,7 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
             <Toggle
                 label="Required"
                 checked={cookie.required}
-                onChange={(v) => setGetCookies((prev) => updateRecordField(prev, key, { ...cookie, required: v }))}
+                onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, required: v }))}
             />
 
             <Toggle
@@ -57,7 +64,7 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
                 checked={!!cookie.equals}
                 onChange={(v) =>
                     setGetCookies((prev) =>
-                        updateRecordField(prev, key, {
+                        updateArrayField(prev, cookie.id, {
                             ...cookie,
                             equals: v ? { value: "", error: makeError() } : undefined,
                         })
@@ -72,9 +79,9 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
                         value={cookie.equals.value}
                         onChange={(v) =>
                             setGetCookies((prev) =>
-                                updateRecordField(prev, key, {
+                                updateArrayField(prev, cookie.id, {
                                     ...cookie,
-                                    equals: { ...cookie.equals, value: v },
+                                    equals: { ...cookie.equals!, value: v },
                                 })
                             )
                         }
@@ -85,9 +92,9 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
                         value={cookie.equals.error || makeError()}
                         onChange={(v) =>
                             setGetCookies((prev) =>
-                                updateRecordField(prev, key, {
+                                updateArrayField(prev, cookie.id, {
                                     ...cookie,
-                                    equals: { ...cookie.equals, error: v },
+                                    equals: { ...cookie.equals!, error: v },
                                 })
                             )
                         }
@@ -98,7 +105,7 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
             <ErrorEditor
                 title="Cookie Error"
                 value={cookie.error || makeError()}
-                onChange={(v) => setGetCookies((prev) => updateRecordField(prev, key, { ...cookie, error: v }))}
+                onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, error: v }))}
             />
 
             <ErrorEditor
@@ -106,7 +113,7 @@ export default function GetCookies({key, cookie, setGetCookies}:{key:string, coo
                 value={cookie.type?.error || makeError()}
                 onChange={(v) =>
                     setGetCookies((prev) =>
-                        updateRecordField(prev, key, {
+                        updateArrayField(prev, cookie.id, {
                             ...cookie,
                             type: { ...cookie.type, error: v },
                         })
