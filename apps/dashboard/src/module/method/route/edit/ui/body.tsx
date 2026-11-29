@@ -18,6 +18,7 @@ type BodyProps = {
     nestingLevel?: number;
     duplicateName?: boolean;
     showDuplicateErrors?: boolean;
+    showErrorBodyValidation?: boolean;
 };
 
 const fieldTypes: FieldType[] = ["string", "number", "boolean", "url", "json"];
@@ -28,6 +29,7 @@ export default function Body({
     nestingLevel = 0,
     duplicateName = false,
     showDuplicateErrors = false,
+    showErrorBodyValidation = false,
 }: BodyProps) {
     const bodyKey = field.key;
     const nestedDuplicateKeys = duplicateFieldKeys(field.type.body || []);
@@ -108,6 +110,7 @@ export default function Body({
             <ErrorEditor
                 title="Data Type Error"
                 value={field.type.error}
+                showBodyValidationError={showErrorBodyValidation}
                 onChange={(v) =>
                     setBody((prev) =>
                         updateArrayField(prev, field.id, {
@@ -131,6 +134,7 @@ export default function Body({
                 <ErrorEditor
                     title="Required Validation Error"
                     value={field.error}
+                    showBodyValidationError={showErrorBodyValidation}
                     onChange={(v) => setBody((prev) => updateArrayField(prev, field.id, { ...field, error: v }))}
                 />
             )}
@@ -176,6 +180,7 @@ export default function Body({
                         <ErrorEditor
                             title="Equals Validation Error"
                             value={field.equals.error}
+                            showBodyValidationError={showErrorBodyValidation}
                             onChange={(v) =>
                                 setBody((prev) =>
                                     updateArrayField(prev, field.id, {
@@ -216,6 +221,7 @@ export default function Body({
                                     setBody={setNestedBody}
                                     duplicateName={nestedDuplicateKeys.has(nestedField.key)}
                                     showDuplicateErrors={showDuplicateErrors}
+                                    showErrorBodyValidation={showErrorBodyValidation}
                                 />
                             ))}
                         </div>

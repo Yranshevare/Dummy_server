@@ -6,7 +6,7 @@ import { FileJson, Cookie, Code2, Save } from "lucide-react";
 import type { apiData } from "@workspace/types/api-type";
 import type { body as ApiBody } from "@workspace/types/body-type";
 import type { query as ApiQuery } from "@workspace/types/query-type";
-import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
+import type { BodyEntry, ErrorConfig, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import makeError from "../util/makeError";
@@ -19,6 +19,7 @@ import GetCookies from "./get-cookies";
 import SetCookies from "./set-cookies";
 import Header from "./header";
 import Basic from "./basic";
+import isValidErrorBody from "../util/isValidErrorBody";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 
@@ -62,6 +63,38 @@ function hasDuplicateBodyKeys(fields: BodyEntry[]): boolean {
     return hasDuplicateKeys(fields) || fields.some((field) => field.type.body && hasDuplicateBodyKeys(field.type.body));
 }
 
+function hasInvalidErrorBody(error?: ErrorConfig): boolean {
+    return error !== undefined && !isValidErrorBody(error.body);
+}
+
+function hasInvalidQueryErrorBody(fields: QueryEntry[]): boolean {
+    return fields.some(
+        (field) =>
+            hasInvalidErrorBody(field.type.error) ||
+            hasInvalidErrorBody(field.error) ||
+            hasInvalidErrorBody(field.equals?.error)
+    );
+}
+
+function hasInvalidBodyErrorBody(fields: BodyEntry[]): boolean {
+    return fields.some(
+        (field) =>
+            hasInvalidErrorBody(field.type.error) ||
+            hasInvalidErrorBody(field.error) ||
+            hasInvalidErrorBody(field.equals?.error) ||
+            (field.type.body ? hasInvalidBodyErrorBody(field.type.body) : false)
+    );
+}
+
+function hasInvalidGetCookieErrorBody(fields: GetCookieEntry[]): boolean {
+    return fields.some(
+        (cookie) =>
+            hasInvalidErrorBody(cookie.type.error) ||
+            hasInvalidErrorBody(cookie.error) ||
+            hasInvalidErrorBody(cookie.equals?.error)
+    );
+}
+
 export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
     const router = useRouter();
 
@@ -79,6 +112,9 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
     const [formError, setFormError] = useState("");
     const [showDuplicateErrors, setShowDuplicateErrors] = useState(false);
     const [duplicateSubmitAttempt, setDuplicateSubmitAttempt] = useState(0);
+    const [responseJsonError, setResponseJsonError] = useState(false);
+    const [showErrorBodyValidation, setShowErrorBodyValidation] = useState(false);
+    const [jsonSubmitAttempt, setJsonSubmitAttempt] = useState(0);
 
     useEffect(() => {
         if (duplicateSubmitAttempt === 0) return;
@@ -88,6 +124,15 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
             block: "center",
         });
     }, [duplicateSubmitAttempt]);
+
+    useEffect(() => {
+        if (jsonSubmitAttempt === 0) return;
+
+        document.querySelector<HTMLElement>('[data-json-validation-error="true"]')?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+        });
+    }, [jsonSubmitAttempt]);
 
     useEffect(() => {
         let cancelled = false;
@@ -130,6 +175,21 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
             parsedResponse = JSON.parse(response);
         } catch {
             setFormError("Response must contain valid JSON.");
+            setResponseJsonError(true);
+            setJsonSubmitAttempt((attempt) => attempt + 1);
+            return;
+        }
+
+        setResponseJsonError(false);
+
+        if (
+            hasInvalidQueryErrorBody(query) ||
+            hasInvalidBodyErrorBody(body) ||
+            hasInvalidGetCookieErrorBody(getCookies)
+        ) {
+            setFormError("Error response bodies must contain valid JSON.");
+            setShowErrorBodyValidation(true);
+            setJsonSubmitAttempt((attempt) => attempt + 1);
             return;
         }
 
@@ -199,6 +259,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                             field={field}
                             setQuery={setQuery}
                             duplicateName={showDuplicateErrors && duplicateFieldKeys(query).has(field.key)}
+                            showErrorBodyValidation={showErrorBodyValidation}
                         />
                     ))}
 
@@ -225,6 +286,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                             setBody={setBody}
                             duplicateName={duplicateFieldKeys(body).has(field.key)}
                             showDuplicateErrors={showDuplicateErrors}
+                            showErrorBodyValidation={showErrorBodyValidation}
                         />
                     ))}
 
@@ -253,6 +315,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                             cookie={cookie}
                             setGetCookies={setGetCookies}
                             duplicateName={showDuplicateErrors && duplicateFieldKeys(getCookies).has(cookie.key)}
+                            showErrorBodyValidation={showErrorBodyValidation}
                         />
                     ))}
 
@@ -317,6 +380,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                         onChange={setResponse}
                         rows={9}
                         placeholder={'{\n  "success": true,\n  "data": {}\n}'}
+                        error={responseJsonError ? "Response must contain valid JSON." : undefined}
                     />
                 </Section>
 

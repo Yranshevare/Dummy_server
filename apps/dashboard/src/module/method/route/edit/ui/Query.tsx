@@ -12,10 +12,12 @@ export default function Query({
     field,
     setQuery,
     duplicateName,
+    showErrorBodyValidation,
 }: {
     field: QueryEntry;
     setQuery: React.Dispatch<React.SetStateAction<QueryEntry[]>>;
     duplicateName: boolean;
+    showErrorBodyValidation: boolean;
 }) {
     const queryKey = field.key;
 
@@ -64,6 +66,7 @@ export default function Query({
             <ErrorEditor
                 title="Type Validation Error"
                 value={field.type?.error || makeError()}
+                showBodyValidationError={showErrorBodyValidation}
                 onChange={(v) =>
                     setQuery((prev) =>
                         updateArrayField(prev, field.id, {
@@ -83,6 +86,7 @@ export default function Query({
                 <ErrorEditor
                     title="Required Validation Error"
                     value={field.error || makeError()}
+                    showBodyValidationError={showErrorBodyValidation}
                     onChange={(v) => setQuery((prev) => updateArrayField(prev, field.id, { ...field, error: v }))}
                 />
             )}
@@ -121,6 +125,7 @@ export default function Query({
                         <ErrorEditor
                             title="Equals Validation Error"
                             value={field.equals.error || makeError()}
+                            showBodyValidationError={showErrorBodyValidation}
                             onChange={(v) =>
                                 setQuery((prev) =>
                                     updateArrayField(prev, field.id, {
