@@ -1,5 +1,13 @@
 type KeyedField = { id: number; key: string };
 
+export function duplicateFieldKeys(fields: { key: string }[]): Set<string> {
+    const counts = new Map<string, number>();
+
+    fields.forEach(({ key }) => counts.set(key, (counts.get(key) || 0) + 1));
+
+    return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key));
+}
+
 export function addArrayField<T extends KeyedField>(fields: T[], field: Omit<T, "key" | "id">): T[] {
     let key = "newField";
     let index = 1;

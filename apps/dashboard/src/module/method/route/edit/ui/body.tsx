@@ -8,7 +8,7 @@ import ErrorEditor from "./components/ErrorEditor";
 import AddFieldButton from "./components/AddFieldButton";
 
 import makeError from "../util/makeError";
-import { addArrayField, removeArrayField, renameArrayField, updateArrayField } from "../util/arrayField";
+import { addArrayField, duplicateFieldKeys, removeArrayField, renameArrayField, updateArrayField } from "../util/arrayField";
 
 import { BodyEntry, FieldType } from "../type";
 
@@ -16,12 +16,21 @@ type BodyProps = {
     field: BodyEntry;
     setBody: React.Dispatch<React.SetStateAction<BodyEntry[]>>;
     nestingLevel?: number;
+    duplicateName?: boolean;
+    showDuplicateErrors?: boolean;
 };
 
 const fieldTypes: FieldType[] = ["string", "number", "boolean", "url", "json"];
 
-export default function Body({ field, setBody, nestingLevel = 0 }: BodyProps) {
+export default function Body({
+    field,
+    setBody,
+    nestingLevel = 0,
+    duplicateName = false,
+    showDuplicateErrors = false,
+}: BodyProps) {
     const bodyKey = field.key;
+    const nestedDuplicateKeys = duplicateFieldKeys(field.type.body || []);
 
     const setNestedBody: React.Dispatch<React.SetStateAction<BodyEntry[]>> = (action) => {
         setBody((prev) => {
@@ -74,6 +83,7 @@ export default function Body({ field, setBody, nestingLevel = 0 }: BodyProps) {
                     value={bodyKey}
                     onChange={(v) => setBody((prev) => renameArrayField(prev, field.id, v))}
                     placeholder="username"
+                    error={showDuplicateErrors && duplicateName ? "Field names must be unique within each section." : undefined}
                 />
 
                 <SelectInput
@@ -204,6 +214,8 @@ export default function Body({ field, setBody, nestingLevel = 0 }: BodyProps) {
                                     nestingLevel={nestingLevel + 1}
                                     field={nestedField}
                                     setBody={setNestedBody}
+                                    duplicateName={nestedDuplicateKeys.has(nestedField.key)}
+                                    showDuplicateErrors={showDuplicateErrors}
                                 />
                             ))}
                         </div>

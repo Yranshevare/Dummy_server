@@ -11,7 +11,7 @@ import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import makeError from "../util/makeError";
 import AddFieldButton from "./components/AddFieldButton";
-import { addArrayField } from "../util/arrayField";
+import { addArrayField, duplicateFieldKeys } from "../util/arrayField";
 import TextArea from "./components/TextArea";
 import Query from "./Query";
 import Body from "./body";
@@ -55,7 +55,7 @@ function setCookieFieldsToRecord(fields: SetCookieEntry[]): NonNullable<apiData[
 }
 
 function hasDuplicateKeys(fields: { key: string }[]): boolean {
-    return new Set(fields.map((field) => field.key)).size !== fields.length;
+    return duplicateFieldKeys(fields).size > 0;
 }
 
 function hasDuplicateBodyKeys(fields: BodyEntry[]): boolean {
@@ -77,6 +77,17 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
     const [responseStatus, setResponseStatus] = useState(200);
     const [latency, setLatency] = useState("");
     const [formError, setFormError] = useState("");
+    const [showDuplicateErrors, setShowDuplicateErrors] = useState(false);
+    const [duplicateSubmitAttempt, setDuplicateSubmitAttempt] = useState(0);
+
+    useEffect(() => {
+        if (duplicateSubmitAttempt === 0) return;
+
+        document.querySelector<HTMLElement>('[data-duplicate-field="true"]')?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+        });
+    }, [duplicateSubmitAttempt]);
 
     useEffect(() => {
         let cancelled = false;
@@ -134,6 +145,8 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
         if ([query, getCookies, setCookies].some(hasDuplicateKeys) || hasDuplicateBodyKeys(body)) {
             setFormError("Field names must be unique within each section.");
+            setShowDuplicateErrors(true);
+            setDuplicateSubmitAttempt((attempt) => attempt + 1);
             return;
         }
 
@@ -181,7 +194,12 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 {/* Query */}
                 <Section title="Query Parameters" description="Configure query string fields and their validation" icon={Code2} optional>
                     {query.map((field) => (
-                        <Query key={field.id} field={field} setQuery={setQuery} />
+                        <Query
+                            key={field.id}
+                            field={field}
+                            setQuery={setQuery}
+                            duplicateName={showDuplicateErrors && duplicateFieldKeys(query).has(field.key)}
+                        />
                     ))}
 
                     <AddFieldButton
@@ -201,7 +219,13 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 {/* Body */}
                 <Section title="Request Body" description="Define request payload fields and validation rules" icon={FileJson} optional>
                     {body.map((field) => (
-                        <Body key={field.id} field={field} setBody={setBody} />
+                        <Body
+                            key={field.id}
+                            field={field}
+                            setBody={setBody}
+                            duplicateName={duplicateFieldKeys(body).has(field.key)}
+                            showDuplicateErrors={showDuplicateErrors}
+                        />
                     ))}
 
                     <AddFieldButton
@@ -224,7 +248,12 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 {/* Get Cookies */}
                 <Section title="Get Cookies" description="Define cookies expected in incoming requests" icon={Cookie} optional>
                     {getCookies.map((cookie) => (
-                        <GetCookies key={cookie.id} cookie={cookie} setGetCookies={setGetCookies} />
+                        <GetCookies
+                            key={cookie.id}
+                            cookie={cookie}
+                            setGetCookies={setGetCookies}
+                            duplicateName={showDuplicateErrors && duplicateFieldKeys(getCookies).has(cookie.key)}
+                        />
                     ))}
 
                     <AddFieldButton
@@ -244,7 +273,12 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 {/* Set Cookies */}
                 <Section title="Set Cookies" description="Configure cookies sent in the API response" icon={Cookie} optional>
                     {setCookies.map((cookie) => (
-                        <SetCookies key={cookie.id} cookie={cookie} setSetCookies={setSetCookies} />
+                        <SetCookies
+                            key={cookie.id}
+                            cookie={cookie}
+                            setSetCookies={setSetCookies}
+                            duplicateName={showDuplicateErrors && duplicateFieldKeys(setCookies).has(cookie.key)}
+                        />
                     ))}
 
                     <AddFieldButton

@@ -11,9 +11,11 @@ import { removeArrayField, renameArrayField, updateArrayField } from "../util/ar
 export default function Query({
     field,
     setQuery,
+    duplicateName,
 }: {
     field: QueryEntry;
     setQuery: React.Dispatch<React.SetStateAction<QueryEntry[]>>;
+    duplicateName: boolean;
 }) {
     const queryKey = field.key;
 
@@ -37,6 +39,7 @@ export default function Query({
                     value={queryKey}
                     onChange={(v) => setQuery((prev) => renameArrayField(prev, field.id, v))}
                     placeholder="page"
+                    error={duplicateName ? "Field names must be unique within each section." : undefined}
                 />
 
                 <SelectInput

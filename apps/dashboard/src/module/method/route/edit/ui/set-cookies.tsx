@@ -9,9 +9,11 @@ import { removeArrayField, renameArrayField, updateArrayField } from "../util/ar
 export default function SetCookies({
     cookie,
     setSetCookies,
+    duplicateName,
 }: {
     cookie: SetCookieEntry;
     setSetCookies: React.Dispatch<React.SetStateAction<SetCookieEntry[]>>;
+    duplicateName: boolean;
 }) {
     const cookieKey = cookie.key;
 
@@ -34,6 +36,7 @@ export default function SetCookies({
                     value={cookieKey}
                     onChange={(v) => setSetCookies((prev) => renameArrayField(prev, cookie.id, v))}
                     placeholder="token"
+                    error={duplicateName ? "Field names must be unique within each section." : undefined}
                 />
 
                 <TextInput
