@@ -53,61 +53,6 @@ export default function GetCookies({
                 />
             </div>
 
-            <Toggle
-                label="Required"
-                checked={cookie.required}
-                onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, required: v }))}
-            />
-
-            <Toggle
-                label="Enable Equals Validation"
-                checked={!!cookie.equals}
-                onChange={(v) =>
-                    setGetCookies((prev) =>
-                        updateArrayField(prev, cookie.id, {
-                            ...cookie,
-                            equals: v ? { value: "", error: makeError() } : undefined,
-                        })
-                    )
-                }
-            />
-
-            {cookie.equals && (
-                <>
-                    <TextInput
-                        label="Expected Value"
-                        value={cookie.equals.value}
-                        onChange={(v) =>
-                            setGetCookies((prev) =>
-                                updateArrayField(prev, cookie.id, {
-                                    ...cookie,
-                                    equals: { ...cookie.equals!, value: v },
-                                })
-                            )
-                        }
-                    />
-
-                    <ErrorEditor
-                        title="Equals Error"
-                        value={cookie.equals.error || makeError()}
-                        onChange={(v) =>
-                            setGetCookies((prev) =>
-                                updateArrayField(prev, cookie.id, {
-                                    ...cookie,
-                                    equals: { ...cookie.equals!, error: v },
-                                })
-                            )
-                        }
-                    />
-                </>
-            )}
-
-            <ErrorEditor
-                title="Cookie Error"
-                value={cookie.error || makeError()}
-                onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, error: v }))}
-            />
-
             <ErrorEditor
                 title="Type Error"
                 value={cookie.type?.error || makeError()}
@@ -120,6 +65,66 @@ export default function GetCookies({
                     )
                 }
             />
+
+            <Toggle
+                label="Required"
+                checked={cookie.required}
+                onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, required: v }))}
+            />
+            {cookie.required && (
+                <ErrorEditor
+                    title="Required Validation Error"
+                    value={cookie.error || makeError()}
+                    onChange={(v) => setGetCookies((prev) => updateArrayField(prev, cookie.id, { ...cookie, error: v }))}
+                />
+            )}
+
+            <div className="border border-gray-100 rounded-lg p-3 space-y-3">
+                <Toggle
+                    label="Enable Equals Validation"
+                    description="Require this field to match a specific value"
+                    checked={!!cookie.equals}
+                    onChange={(v) =>
+                        setGetCookies((prev) =>
+                            updateArrayField(prev, cookie.id, {
+                                ...cookie,
+                                equals: v ? { value: "", error: makeError() } : undefined,
+                            })
+                        )
+                    }
+                />
+
+                {cookie.equals && (
+                    <>
+                        <TextInput
+                            label="Expected Value"
+                            value={typeof cookie.equals.value === "string" ? cookie.equals.value : JSON.stringify(cookie.equals.value)}
+                            onChange={(v) =>
+                                setGetCookies((prev) =>
+                                    updateArrayField(prev, cookie.id, {
+                                        ...cookie,
+                                        equals: { ...cookie.equals!, value: v },
+                                    })
+                                )
+                            }
+                            placeholder="Expected value"
+                        />
+
+                        <ErrorEditor
+                            title="Equals Validation Error"
+                            value={cookie.equals.error || makeError()}
+                            onChange={(v) =>
+                                setGetCookies((prev) =>
+                                    updateArrayField(prev, cookie.id, {
+                                        ...cookie,
+                                        equals: { ...cookie.equals!, error: v },
+                                    })
+                                )
+                            }
+                        />
+                    </>
+                )}
+            </div>
         </div>
     );
 }
