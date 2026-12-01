@@ -19,12 +19,15 @@ import Header from "./header";
 import Basic from "./basic";
 import { hasInvalidBodyErrorBody, hasInvalidGetCookieErrorBody, hasInvalidQueryErrorBody } from "../util/handle-invalid";
 import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate";
-import {queryFieldsToRecord, bodyFieldsToRecord, getCookieFieldsToRecord, setCookieFieldsToRecord } from "../util/fields-to-record";
+import { queryFieldsToRecord, bodyFieldsToRecord, getCookieFieldsToRecord, setCookieFieldsToRecord } from "../util/fields-to-record";
+import { useBuilder } from "../provider/builder-provider";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 
 export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
     const router = useRouter();
+
+    const { saveData } = useBuilder();
 
     const [method, setMethod] = useState<Method>("get");
     const [route, setRoute] = useState("");
@@ -93,10 +96,11 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
         };
     }, [params]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError("");
 
+        // validating the data
         let parsedResponse: any;
 
         try {
@@ -110,11 +114,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
         setResponseJsonError(false);
 
-        if (
-            hasInvalidQueryErrorBody(query) ||
-            hasInvalidBodyErrorBody(body) ||
-            hasInvalidGetCookieErrorBody(getCookies)
-        ) {
+        if (hasInvalidQueryErrorBody(query) || hasInvalidBodyErrorBody(body) || hasInvalidGetCookieErrorBody(getCookies)) {
             setFormError("Error response bodies must contain valid JSON.");
             setShowErrorBodyValidation(true);
             setJsonSubmitAttempt((attempt) => attempt + 1);
@@ -138,23 +138,24 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
             return;
         }
 
-        const configuredApi: apiData = {
-            method: method.toUpperCase() as apiData["method"],
-            latency: latency ? Number(latency) : undefined,
-            response: parsedResponse,
-            responseStatus,
-            // params: Object.keys(paramsData).length > 0 ? paramsData : undefined,
-            query: query.length > 0 ? queryFieldsToRecord(query) : undefined,
-            body: body.length > 0 ? bodyFieldsToRecord(body) : undefined,
-            getCookies: getCookies.length > 0 ? getCookieFieldsToRecord(getCookies) : undefined,
-            setCookies: setCookies.length > 0 ? setCookieFieldsToRecord(setCookies) : undefined,
-        };
-
-        console.log("Final API Configuration:", configuredApi);
-
-        // TODO: Call your API provider's create/save function here.
-        // Example:
-        // await addApi(route, configuredApi);
+        // If all validations pass, save the data
+        try {
+            await saveData({
+                route,
+                method,
+                latency,
+                response: parsedResponse,
+                responseStatus,
+                query,
+                body,
+                getCookies,
+                setCookies,
+            });
+        } catch (error) {
+            alert((error as Error).message);
+            console.error("Error saving configuration:", (error as Error).message);
+            return;
+        }
 
         alert("Configuration generated successfully. Check console.");
     };
