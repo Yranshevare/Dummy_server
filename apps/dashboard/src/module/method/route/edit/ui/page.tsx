@@ -4,14 +4,12 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileJson, Cookie, Code2, Save } from "lucide-react";
 import type { apiData } from "@workspace/types/api-type";
-import type { body as ApiBody } from "@workspace/types/body-type";
-import type { query as ApiQuery } from "@workspace/types/query-type";
-import type { BodyEntry, ErrorConfig, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
+import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import makeError from "../util/makeError";
 import AddFieldButton from "./components/AddFieldButton";
-import { addArrayField, duplicateFieldKeys } from "../util/arrayField";
+import { addArrayField, duplicateFieldKeys } from "../util/array-field";
 import TextArea from "./components/TextArea";
 import Query from "./Query";
 import Body from "./body";
@@ -19,81 +17,11 @@ import GetCookies from "./get-cookies";
 import SetCookies from "./set-cookies";
 import Header from "./header";
 import Basic from "./basic";
-import isValidErrorBody from "../util/isValidErrorBody";
+import { hasInvalidBodyErrorBody, hasInvalidGetCookieErrorBody, hasInvalidQueryErrorBody } from "../util/handle-invalid";
+import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate";
+import {queryFieldsToRecord, bodyFieldsToRecord, getCookieFieldsToRecord, setCookieFieldsToRecord } from "../util/fields-to-record";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
-
-function queryFieldsToRecord(fields: QueryEntry[]): Record<string, ApiQuery> {
-    const record: Record<string, ApiQuery> = {};
-
-    fields.forEach(({ key, id, ...field }) => {
-        record[key] = field;
-    });
-
-    return record;
-}
-
-function bodyFieldsToRecord(fields: BodyEntry[]): Record<string, ApiBody> {
-    const record: Record<string, ApiBody> = {};
-
-    fields.forEach(({ key, id, ...field }) => {
-        const { body: nestedFields, ...type } = field.type;
-        record[key] = {
-            ...field,
-            type: nestedFields ? { ...type, body: bodyFieldsToRecord(nestedFields) } : type,
-        };
-    });
-
-    return record;
-}
-
-function getCookieFieldsToRecord(fields: GetCookieEntry[]): NonNullable<apiData["getCookies"]> {
-    return Object.fromEntries(fields.map(({ key, id, ...cookie }) => [key, cookie]));
-}
-
-function setCookieFieldsToRecord(fields: SetCookieEntry[]): NonNullable<apiData["setCookies"]> {
-    return Object.fromEntries(fields.map(({ key, id, ...cookie }) => [key, cookie]));
-}
-
-function hasDuplicateKeys(fields: { key: string }[]): boolean {
-    return duplicateFieldKeys(fields).size > 0;
-}
-
-function hasDuplicateBodyKeys(fields: BodyEntry[]): boolean {
-    return hasDuplicateKeys(fields) || fields.some((field) => field.type.body && hasDuplicateBodyKeys(field.type.body));
-}
-
-function hasInvalidErrorBody(error?: ErrorConfig): boolean {
-    return error !== undefined && !isValidErrorBody(error.body);
-}
-
-function hasInvalidQueryErrorBody(fields: QueryEntry[]): boolean {
-    return fields.some(
-        (field) =>
-            hasInvalidErrorBody(field.type.error) ||
-            hasInvalidErrorBody(field.error) ||
-            hasInvalidErrorBody(field.equals?.error)
-    );
-}
-
-function hasInvalidBodyErrorBody(fields: BodyEntry[]): boolean {
-    return fields.some(
-        (field) =>
-            hasInvalidErrorBody(field.type.error) ||
-            hasInvalidErrorBody(field.error) ||
-            hasInvalidErrorBody(field.equals?.error) ||
-            (field.type.body ? hasInvalidBodyErrorBody(field.type.body) : false)
-    );
-}
-
-function hasInvalidGetCookieErrorBody(fields: GetCookieEntry[]): boolean {
-    return fields.some(
-        (cookie) =>
-            hasInvalidErrorBody(cookie.type.error) ||
-            hasInvalidErrorBody(cookie.error) ||
-            hasInvalidErrorBody(cookie.equals?.error)
-    );
-}
 
 export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
     const router = useRouter();
