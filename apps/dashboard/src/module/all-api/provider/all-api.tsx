@@ -12,7 +12,7 @@ import { GET_PATH, POST_PATH, PUT_PATH, PATCH_PATH, DELETE_PATH } from "@workspa
 import { allowMethods, apiListType } from "@workspace/types/dashboard";
 
 type contextType = {
-    api: { id: number; api: string; method: string }[];
+    // api: { id: number; api: string; method: string }[];
     getApi: apiType;
     postApi: apiType;
     putApi: apiType;
@@ -24,28 +24,28 @@ type contextType = {
 
 const allApiContext = createContext<contextType>({} as contextType);
 
-const api = [
-    {
-        id: 1,
-        api: "/api/users",
-        method: "GET",
-    },
-    {
-        id: 2,
-        api: "/api/users",
-        method: "GET",
-    },
-    {
-        id: 3,
-        api: "/api/users",
-        method: "GET",
-    },
-    {
-        id: 4,
-        api: "/api/users",
-        method: "GET",
-    },
-];
+// const api = [
+//     {
+//         id: 1,
+//         api: "/api/users",
+//         method: "GET",
+//     },
+//     {
+//         id: 2,
+//         api: "/api/users",
+//         method: "GET",
+//     },
+//     {
+//         id: 3,
+//         api: "/api/users",
+//         method: "GET",
+//     },
+//     {
+//         id: 4,
+//         api: "/api/users",
+//         method: "GET",
+//     },
+// ];
 
 export function AllApiProvider({ children }: { children: ReactNode }) {
     const [getApi, setGetApi] = useState<apiType>({} as apiType);
@@ -133,7 +133,7 @@ export function AllApiProvider({ children }: { children: ReactNode }) {
     return (
         <allApiContext.Provider
             value={{
-                api,
+                // api,
                 getApi,
                 postApi,
                 putApi,
