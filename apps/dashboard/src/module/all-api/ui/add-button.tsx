@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, Globe, ArrowRight, Route } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+import { useAllApi } from "../provider/all-api";
 
 const methods = [
     { label: "GET", value: "get", color: "text-green-600 bg-green-50" },
@@ -17,6 +18,7 @@ const methods = [
     { label: "DELETE", value: "delete", color: "text-red-600 bg-red-50" },
 ];
 
+
 export default function AddButton() {
     const router = useRouter();
 
@@ -24,6 +26,8 @@ export default function AddButton() {
     const [route, setRoute] = useState("");
     const [method, setMethod] = useState("get");
     const [error, setError] = useState("");
+
+    const {deleteApi, getApi, patchApi, postApi, putApi} = useAllApi()
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -46,6 +50,43 @@ export default function AddButton() {
         }
 
         setError("");
+
+        switch (method) {
+            case "get":
+                if (getApi[trimmedRoute]) {
+                    setError("This route already exists for GET method.");
+                    return;
+                }
+                break;
+            case "post":
+                if (postApi[trimmedRoute]) {
+                    setError("This route already exists for POST method.");
+                    return;
+                }
+                break;
+            case "put":
+                if (putApi[trimmedRoute]) {
+                    setError("This route already exists for PUT method.");
+                    return;
+                }
+                break;
+            case "patch":
+                if (patchApi[trimmedRoute]) {
+                    setError("This route already exists for PATCH method.");
+                    return;
+                }
+                break;
+            case "delete":
+                if (deleteApi[trimmedRoute]) {
+                    setError("This route already exists for DELETE method.");
+                    return;
+                }
+                break;
+            default:
+                setError("Invalid HTTP method selected.");
+                return;
+        }
+        
 
         router.push(`/${method}/${encodeURIComponent(trimmedRoute)}/builder`);
 
