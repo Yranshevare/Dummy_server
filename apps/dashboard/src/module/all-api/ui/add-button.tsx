@@ -10,6 +10,8 @@ import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useAllApi } from "../provider/all-api";
 
+import "../style/style.css"
+
 const methods = [
     { label: "GET", value: "get", color: "text-green-600 bg-green-50" },
     { label: "POST", value: "post", color: "text-blue-600 bg-blue-50" },
@@ -18,16 +20,27 @@ const methods = [
     { label: "DELETE", value: "delete", color: "text-red-600 bg-red-50" },
 ];
 
-
 export default function AddButton() {
     const router = useRouter();
 
     const [open, setOpen] = useState(false);
+    const [shake, setShake] = useState(false);
     const [route, setRoute] = useState("");
     const [method, setMethod] = useState("get");
     const [error, setError] = useState("");
 
-    const {deleteApi, getApi, patchApi, postApi, putApi} = useAllApi()
+    const { deleteApi, getApi, patchApi, postApi, putApi } = useAllApi();
+
+    const showError = (message: string) => {
+        setError(message);
+        setShake(false);
+
+        requestAnimationFrame(() => {
+            setShake(true);
+        });
+
+        setTimeout(() => setShake(false), 400);
+    };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -35,58 +48,57 @@ export default function AddButton() {
         const trimmedRoute = route.trim();
 
         if (!trimmedRoute) {
-            setError("Please enter an API route.");
+            showError("Please enter an API route.");
             return;
         }
 
         if (!trimmedRoute.startsWith("/")) {
-            setError("Route must start with /");
+            showError("Route must start with /");
             return;
         }
 
         if (/\s/.test(trimmedRoute)) {
-            setError("Route cannot contain spaces.");
+            showError("Route cannot contain spaces.");
             return;
         }
 
-        setError("");
+        showError("");
 
         switch (method) {
             case "get":
                 if (getApi[trimmedRoute]) {
-                    setError("This route already exists for GET method.");
+                    showError("This route already exists for GET method.");
                     return;
                 }
                 break;
             case "post":
                 if (postApi[trimmedRoute]) {
-                    setError("This route already exists for POST method.");
+                    showError("This route already exists for POST method.");
                     return;
                 }
                 break;
             case "put":
                 if (putApi[trimmedRoute]) {
-                    setError("This route already exists for PUT method.");
+                    showError("This route already exists for PUT method.");
                     return;
                 }
                 break;
             case "patch":
                 if (patchApi[trimmedRoute]) {
-                    setError("This route already exists for PATCH method.");
+                    showError("This route already exists for PATCH method.");
                     return;
                 }
                 break;
             case "delete":
                 if (deleteApi[trimmedRoute]) {
-                    setError("This route already exists for DELETE method.");
+                    showError("This route already exists for DELETE method.");
                     return;
                 }
                 break;
             default:
-                setError("Invalid HTTP method selected.");
+                showError("Invalid HTTP method selected.");
                 return;
         }
-        
 
         router.push(`/${method}/${encodeURIComponent(trimmedRoute)}/builder`);
 
@@ -140,7 +152,7 @@ export default function AddButton() {
                                 autoComplete="off"
                                 className={`w-full h-11 px-3.5 rounded-lg border text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all focus:ring-2 focus:ring-gray-900/10 ${
                                     error ? "border-red-300 focus:border-red-400" : "border-gray-200 focus:border-gray-400"
-                                }`}
+                                } ${shake ? "animate-shake" : ""}`}
                             />
                         </div>
 
