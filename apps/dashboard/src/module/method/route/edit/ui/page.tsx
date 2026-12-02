@@ -19,7 +19,6 @@ import Header from "./header";
 import Basic from "./basic";
 import { hasInvalidBodyErrorBody, hasInvalidGetCookieErrorBody, hasInvalidQueryErrorBody } from "../util/handle-invalid";
 import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate";
-import { queryFieldsToRecord, bodyFieldsToRecord, getCookieFieldsToRecord, setCookieFieldsToRecord } from "../util/fields-to-record";
 import { useBuilder } from "../provider/builder-provider";
 
 export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
