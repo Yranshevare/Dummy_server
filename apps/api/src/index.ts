@@ -43,7 +43,6 @@ app.all("*", async (c) => {
         );
     }
 
-
     // simulating api: validation / latency
     const res = await simulator(apiConfig, query, body, getCookie(c));
 
@@ -51,7 +50,7 @@ app.all("*", async (c) => {
         // if validation failed
         // return the user defined response
         // @ts-ignore
-        return c.json(res.data, res.status); // for some reason res.status is giving type error (type of res.status is number) for no reason, so ignoring it for now.
+        return c.json(typeof res.data === "string" ? JSON.parse(res.data) : res.data, res.status); // for some reason res.status is giving type error (type of res.status is number) for no reason, so ignoring it for now.
     }
 
     // if validation passed and response is successful then set cookies if any
@@ -80,7 +79,7 @@ app.all("*", async (c) => {
 
     // if no error occur then return response
     // @ts-ignore
-    return c.json(apiConfig.response, apiConfig.responseStatus); // for some reason apiConfig.responseStatus is giving type error (type of apiConfig.responseStatus is number) for no reason, so ignoring it for now.
+    return c.json(typeof apiConfig.response === "string" ? JSON.parse(apiConfig.response) : apiConfig.response, apiConfig.responseStatus); // for some reason apiConfig.responseStatus is giving type error (type of apiConfig.responseStatus is number) for no reason, so ignoring it for now.
 });
 
 app.get("/test", async (c) => {
