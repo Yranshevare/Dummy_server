@@ -39,7 +39,7 @@ function SimpleConfigTable({ data, type }: { data: Record<string, any>; type: "p
                                     <span className="text-xs text-gray-400">Optional</span>
                                 )}
 
-                                <ErrorDetails error={value.error} />
+                                <ErrorDetails error={value.error} title="Required"/>
                             </td>
                         </tr>
                     ))}
