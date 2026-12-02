@@ -47,7 +47,7 @@ export default function AddButton() {
 
         setError("");
 
-        router.push(`/${method}/${encodeURIComponent(trimmedRoute)}/edit`);
+        router.push(`/${method}/${encodeURIComponent(trimmedRoute)}/builder`);
 
         setOpen(false);
         setRoute("");
