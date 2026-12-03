@@ -59,8 +59,6 @@ export default function Editor({ params }: { params: Promise<{ method: string; r
         };
     }, [params, loading, getApi, postApi, putApi, patchApi, deleteApi]);
 
-    if (loading || !resolved) return <Loader />;
-
     if (notFound || !selectedApi) {
         return (
             <div className="w-full min-h-[60vh] flex flex-col items-center justify-center px-6">
@@ -73,12 +71,5 @@ export default function Editor({ params }: { params: Promise<{ method: string; r
         );
     }
 
-    return (
-        <Builder
-            params={params}
-            initialData={selectedApi.data}
-            originalMethod={selectedApi.method}
-            originalRoute={selectedApi.route}
-        />
-    );
+    return <Builder params={params} initialData={selectedApi.data} originalMethod={selectedApi.method} originalRoute={selectedApi.route} />;
 }

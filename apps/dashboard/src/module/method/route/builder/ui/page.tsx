@@ -22,6 +22,7 @@ import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate
 import { useBuilder } from "../provider/builder-provider";
 import { methods } from "../../constant";
 import { recordToFields } from "../util/record-to-fields";
+import { useAllApi } from "@/module/all-api/provider/all-api";
 
 
 export default function Builder({
@@ -38,6 +39,7 @@ export default function Builder({
     const router = useRouter();
 
     const { saveData, updateData } = useBuilder();
+    const { refreshApis } = useAllApi();
 
     const [method, setMethod] = useState<Method>("get");
     const [route, setRoute] = useState("");
@@ -177,7 +179,16 @@ export default function Builder({
             return;
         }
 
+        try {
+            await refreshApis();
+        } catch (error) {
+            console.error("Configuration saved, but the API list could not be refreshed:", error);
+            alert("Configuration saved, but the UI could not be refreshed. Reload the page to see the changes.");
+            return;
+        }
+
         alert(initialData ? "API configuration updated successfully." : "Configuration generated successfully.");
+        router.push(`/${method}/${encodeURIComponent(route)}/view`);
     };
 
     return (

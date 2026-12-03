@@ -7,7 +7,7 @@ this context provider is used at @/app/(frontend)/layout.tsx
 "use client";
 import readYaml from "@/lib/read-ymal";
 import { apiType } from "@workspace/types/api-type";
-import { createContext, useContext, useState, ReactNode, useEffect } from "react";
+import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from "react";
 import { GET_PATH, POST_PATH, PUT_PATH, PATCH_PATH, DELETE_PATH } from "@workspace/util/constant";
 import { allowMethods, apiListType } from "@workspace/types/dashboard";
 
@@ -20,6 +20,7 @@ type contextType = {
     deleteApi: apiType;
     apiList: apiListType;
     loading: boolean;
+    refreshApis: () => Promise<void>;
 };
 
 const allApiContext = createContext<contextType>({} as contextType);
@@ -56,8 +57,9 @@ export function AllApiProvider({ children }: { children: ReactNode }) {
     const [apiList, setApiList] = useState<apiListType>({} as apiListType);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        (async function () {
+    const refreshApis = useCallback(async () => {
+        setLoading(true);
+        try {
             const [getApiData, postApiData, putApiData, patchApiData, deleteApiData] = await Promise.all([
                 readYaml(GET_PATH),
                 readYaml(POST_PATH),
@@ -126,9 +128,16 @@ export function AllApiProvider({ children }: { children: ReactNode }) {
             });
 
             setApiList(apiListData);
+        } finally {
             setLoading(false);
-        })();
+        }
     }, []);
+
+    useEffect(() => {
+        refreshApis().catch((error) => {
+            console.error("Failed to load API configuration:", error);
+        });
+    }, [refreshApis]);
 
     return (
         <allApiContext.Provider
@@ -141,6 +150,7 @@ export function AllApiProvider({ children }: { children: ReactNode }) {
                 deleteApi,
                 apiList,
                 loading,
+                refreshApis,
             }}
         >
             {children}
