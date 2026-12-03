@@ -3,7 +3,7 @@ import Loader from "@/components/loader";
 import { useAllApi } from "@/module/all-api/provider/all-api";
 import { apiData } from "@workspace/types/api-type";
 import { allowMethods } from "@workspace/types/dashboard";
-import { Activity, ArrowLeft, Clock, Cookie, FileJson, Globe,  Search, Terminal } from "lucide-react";
+import { Activity, ArrowLeft, Clock, Cookie, FileJson, Globe, Pencil, Search, Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import MethodBadge from "./MethodBadge";
 import SimpleConfigTable from "./SimpleConfigTable";
@@ -111,7 +111,7 @@ export default function SpecificApi({
     const hasGetCookies = Object.keys(apiData.getCookies || {}).length > 0;
     const hasSetCookies = Object.keys(apiData.setCookies || {}).length > 0;
 
-    const hasRequestConfig =  hasQuery || hasBody || hasGetCookies || hasSetCookies;
+    const hasRequestConfig = hasQuery || hasBody || hasGetCookies || hasSetCookies;
 
     return (
         <div className="w-full min-w-0 flex flex-col px-6 lg:px-10 py-6">
@@ -146,9 +146,22 @@ export default function SpecificApi({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                    <Link
+                        href={`/${apiData.method.toLowerCase()}/${encodeURIComponent(apiData.api)}/edit`}
+                        className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg
+                         bg-gray-900 text-white text-sm
+                        font-medium hover:bg-gray-500
+                        transition-all duration-200"
+                    >
+                        <Pencil size={15} />
+                        Edit Configuration
+                    </Link>
+
                     <button
                         onClick={() => window.history.back()}
-                        className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
+                        className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg
+                        border border-gray-200 bg-white text-gray-700 text-sm
+                        font-medium hover:bg-gray-50 transition-colors cursor-pointer"
                     >
                         <ArrowLeft size={16} />
                         Back
@@ -202,8 +215,6 @@ export default function SpecificApi({
 
                 {hasRequestConfig ? (
                     <div className="grid grid-cols-1  gap-5 items-start">
-                        
-
                         {hasQuery && (
                             <Section
                                 title="Query Parameters"

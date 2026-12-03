@@ -62,7 +62,13 @@ export default function ApiListTable({ api }: { api: { api: string; method: allo
 
                             <td className="px-5 py-4">
                                 <div className="flex items-center justify-center gap-2">
-                                    <button className="p-2 cursor-pointer rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all">
+                                    <button
+                                        onClick={(e) => {
+                                            router.push(`/${item.method.toLocaleLowerCase()}/${encodeURIComponent(item.api)}/edit`);
+                                            e.stopPropagation();
+                                        }}
+                                        className="p-2 cursor-pointer rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                                    >
                                         <SquarePen size={16} />
                                     </button>
 
