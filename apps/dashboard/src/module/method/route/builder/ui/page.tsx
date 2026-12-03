@@ -21,12 +21,23 @@ import { hasInvalidBodyErrorBody, hasInvalidGetCookieErrorBody, hasInvalidQueryE
 import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate";
 import { useBuilder } from "../provider/builder-provider";
 import { methods } from "../../constant";
+import { recordToFields } from "../util/record-to-fields";
 
 
-export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
+export default function Builder({
+    params,
+    initialData,
+    originalMethod,
+    originalRoute,
+}: {
+    params: Promise<{ method: string; route: string }>;
+    initialData?: apiData;
+    originalMethod?: Method;
+    originalRoute?: string;
+}) {
     const router = useRouter();
 
-    const { saveData } = useBuilder();
+    const { saveData, updateData } = useBuilder();
 
     const [method, setMethod] = useState<Method>("get");
     const [route, setRoute] = useState("");
@@ -75,17 +86,22 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
             const decodedRoute = decodeURIComponent(routeName);
 
             setMethod(methods.includes(routeMethod.toLowerCase() as Method) ? (routeMethod.toLowerCase() as Method) : "get");
+            setRoute(originalRoute ?? decodedRoute);
 
-            setRoute(decodedRoute);
-
-            // Automatically identify dynamic route parameters.
-            const matches = decodedRoute.match(/:([a-zA-Z0-9_]+)/g) || [];
-
-            const initialParams: Record<string, string> = {};
-
-            matches.forEach((match) => {
-                initialParams[match.slice(1)] = "";
-            });
+            if (initialData) {
+                setMethod(originalMethod ?? (routeMethod.toLowerCase() as Method));
+                setRoute(originalRoute ?? decodedRoute);
+                const fields = recordToFields(initialData);
+                setQuery(fields.query);
+                setBody(fields.body);
+                setGetCookies(fields.getCookies);
+                setSetCookies(fields.setCookies);
+                setResponse(JSON.stringify(initialData.response ?? {}, null, 2));
+                setResponseStatus(initialData.responseStatus ?? 200);
+                setLatency(initialData.latency === undefined ? "" : String(initialData.latency));
+            } else {
+                setRoute(decodedRoute);
+            }
         }
 
         loadRoute();
@@ -93,7 +109,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
         return () => {
             cancelled = true;
         };
-    }, [params]);
+    }, [params, initialData, originalMethod, originalRoute]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -139,7 +155,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
 
         // If all validations pass, save the data
         try {
-            await saveData({
+            const data = {
                 route,
                 method,
                 latency,
@@ -149,14 +165,19 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 body,
                 getCookies,
                 setCookies,
-            });
+            };
+            if (initialData && originalMethod && originalRoute !== undefined) {
+                await updateData({ ...data, originalMethod, originalRoute });
+            } else {
+                await saveData(data);
+            }
         } catch (error) {
             alert((error as Error).message);
             console.error("Error saving configuration:", (error as Error).message);
             return;
         }
 
-        alert("Configuration generated successfully. Check console.");
+        alert(initialData ? "API configuration updated successfully." : "Configuration generated successfully.");
     };
 
     return (
@@ -167,11 +188,11 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                 <span>/</span>
                 <span>{method ? method : "All APIs"}</span>
                 <span>/</span>
-                <span className="text-gray-700">Configure API</span>
+                <span className="text-gray-700">{initialData ? "Edit API" : "Configure API"}</span>
             </div>
 
             {/* Header */}
-            <Header method={method} />
+            <Header method={method} editing={Boolean(initialData)} />
 
             <div className="my-7 border-t border-gray-200" />
 
@@ -332,7 +353,7 @@ export default function Builder({ params }: { params: Promise<{ method: string; 
                             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 shadow-sm"
                         >
                             <Save size={16} />
-                            Save Configuration
+                            {initialData ? "Save Changes" : "Save Configuration"}
                         </button>
                     </div>
                 </div>

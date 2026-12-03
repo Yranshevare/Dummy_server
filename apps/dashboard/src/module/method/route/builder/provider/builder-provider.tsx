@@ -15,6 +15,8 @@ import { yamlSaver } from "@/lib/save-yaml";
 type saveDataPropsType = {
     route: string;
     method: Method;
+    originalRoute?: string;
+    originalMethod?: Method;
     latency: string;
     response: any;
     responseStatus: number;
@@ -25,7 +27,8 @@ type saveDataPropsType = {
 };
 
 type BuilderContextType = {
-    saveData: (props: saveDataPropsType) => Promise<void>;
+    saveData: (props: Omit<saveDataPropsType, "originalRoute" | "originalMethod">) => Promise<void>;
+    updateData: (props: saveDataPropsType & { originalRoute: string; originalMethod: Method }) => Promise<void>;
 };
 
 const BuilderContext = createContext<BuilderContextType>({} as BuilderContextType);
@@ -39,9 +42,19 @@ const path = {
 }
 
 export default function BuilderProvider({ children }: { children: React.ReactNode }) {
-    async function saveData({route, method, latency, response, responseStatus, query, body, getCookies, setCookies }: saveDataPropsType) {
-        // console.log(method, latency, response, responseStatus, query, body, getCookies, setCookies);
-
+    async function writeData({
+        route,
+        method,
+        originalRoute,
+        originalMethod,
+        latency,
+        response,
+        responseStatus,
+        query,
+        body,
+        getCookies,
+        setCookies,
+    }: saveDataPropsType) {
         const configuredApi: apiData = {
             method: method.toUpperCase() as apiData["method"],
             latency: latency ? Number(latency) : undefined,
@@ -54,22 +67,49 @@ export default function BuilderProvider({ children }: { children: React.ReactNod
         };
 
         const filePath = path[method.toUpperCase() as keyof typeof path];
+        const apiList = await readYaml(filePath);
 
-        const apiList = await readYaml(filePath); // Read the YAML file
-
-        if(apiList[route]){
-            throw new Error(`Route ${route} already exists in ${method.toUpperCase()} API list.`);
-        }else{
-            apiList[route] = configuredApi; // Add the new route configuration
+        if (originalRoute === undefined || originalMethod === undefined) {
+            if (apiList[route]) {
+                throw new Error(`Route ${route} already exists in ${method.toUpperCase()} API list.`);
+            }
+            apiList[route] = configuredApi;
+            await yamlSaver(filePath, apiList);
+            return;
         }
 
-        // save the yml file with the updated apiList
-        await yamlSaver(filePath, apiList);
+        const originalFilePath = path[originalMethod.toUpperCase() as keyof typeof path];
+        const originalApiList = originalFilePath === filePath ? apiList : await readYaml(originalFilePath);
 
-        console.log("Final API Configuration:", configuredApi);
+        if (!originalApiList[originalRoute]) {
+            throw new Error(`Route ${originalRoute} no longer exists in ${originalMethod.toUpperCase()} API list.`);
+        }
+        if ((route !== originalRoute || method !== originalMethod) && apiList[route]) {
+            throw new Error(`Route ${route} already exists in ${method.toUpperCase()} API list.`);
+        }
+
+        apiList[route] = configuredApi;
+
+        if (originalFilePath === filePath) {
+            if (route !== originalRoute) delete apiList[originalRoute];
+            await yamlSaver(filePath, apiList);
+            return;
+        }
+
+        delete originalApiList[originalRoute];
+        await yamlSaver(filePath, apiList);
+        await yamlSaver(originalFilePath, originalApiList);
     }
 
-    return <BuilderContext.Provider value={{ saveData }}>{children}</BuilderContext.Provider>;
+    async function saveData(props: Omit<saveDataPropsType, "originalRoute" | "originalMethod">) {
+        await writeData(props);
+    }
+
+    async function updateData(props: saveDataPropsType & { originalRoute: string; originalMethod: Method }) {
+        await writeData(props);
+    }
+
+    return <BuilderContext.Provider value={{ saveData, updateData }}>{children}</BuilderContext.Provider>;
 }
 
 export function useBuilder() {
