@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import { createContext } from "react";
-import { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
+import { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../../type";
 import { query } from "@workspace/types/query-type";
 import { body } from "@workspace/types/body-type";
 import { getCookie, setCookie } from "@workspace/types/cookie-type";

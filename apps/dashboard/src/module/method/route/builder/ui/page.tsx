@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileJson, Cookie, Code2, Save } from "lucide-react";
 import type { apiData } from "@workspace/types/api-type";
-import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../type";
+import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../../type";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import makeError from "../util/makeError";
@@ -20,8 +20,8 @@ import Basic from "./basic";
 import { hasInvalidBodyErrorBody, hasInvalidGetCookieErrorBody, hasInvalidQueryErrorBody } from "../util/handle-invalid";
 import { hasDuplicateBodyKeys, hasDuplicateKeys } from "../util/handle-duplicate";
 import { useBuilder } from "../provider/builder-provider";
+import { methods } from "../../constant";
 
-export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 
 export default function Builder({ params }: { params: Promise<{ method: string; route: string }> }) {
     const router = useRouter();
