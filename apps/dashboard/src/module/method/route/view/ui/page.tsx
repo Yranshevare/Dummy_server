@@ -14,6 +14,7 @@ import EmptyState from "./EmptyState";
 import JsonViewer from "./JsonViewer";
 import Link from "next/link";
 import DeleteButton from "./delete-button";
+import { Method } from "../../type";
 
 interface ApiObjType extends apiData {
     api: string;
@@ -155,7 +156,7 @@ export default function SpecificApi({
                         Edit Configuration
                     </Link>
 
-                    <DeleteButton />
+                    <DeleteButton method={apiData.method.toLocaleLowerCase() as Method}/>
                 </div>
             </div>
 

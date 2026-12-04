@@ -15,16 +15,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { Trash2, AlertTriangle, LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+import { Method } from "../../type";
 
-export default function DeleteButton() {
+export default function DeleteButton({method}: {method: Method}) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+
+    const router = useRouter();
     async function handleDelete() {
         try {
             setDeleting(true);
             await new Promise((resolve) => setTimeout(resolve, 2000)); // Simulate an async operation
             console.log("Delete API configuration");
+            toast.add({
+                type: "success",
+                description: "API configuration deleted successfully.",
+            });
+            router.push(`/${method}`);
         } catch (error) {
             toast.add({
                 type: "error",
