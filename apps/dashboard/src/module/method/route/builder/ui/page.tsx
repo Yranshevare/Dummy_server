@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileJson, Cookie, Code2, Save } from "lucide-react";
+import { FileJson, Cookie, Code2, Save, LoaderCircle } from "lucide-react";
 import type { apiData } from "@workspace/types/api-type";
 import type { BodyEntry, GetCookieEntry, Method, QueryEntry, SetCookieEntry } from "../../type";
 import Section from "./components/Section";
@@ -205,7 +205,7 @@ export default function Builder({
             router.push(`/${method}/${encodeURIComponent(route)}/view`);
         } catch (error) {
             console.error("Operation failed:", error);
-        }finally {
+        } finally {
             setSubmitting(false);
         }
     };
@@ -373,8 +373,16 @@ export default function Builder({
                             disabled={submitting}
                             className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 shadow-sm ${submitting ? "opacity-50 bg-gray-700 cursor-not-allowed" : ""}`}
                         >
-                            <Save size={16} />
-                            {initialData ? "Save Changes" : "Save Configuration"}
+                            {submitting ? (
+                                <>
+                                    <Save size={16} />
+                                    {initialData ? "Save Changes" : "Save Configuration"}
+                                </>
+                            ) : (
+                                <>
+                                    <LoaderCircle className="animate-spin" />
+                                </>
+                            )}
                         </button>
                         <button
                             type="button"
