@@ -59,6 +59,8 @@ export default function Builder({
     const [showErrorBodyValidation, setShowErrorBodyValidation] = useState(false);
     const [jsonSubmitAttempt, setJsonSubmitAttempt] = useState(0);
 
+    const [submitting, setSubmitting] = useState(false);
+
     useEffect(() => {
         if (duplicateSubmitAttempt === 0) return;
 
@@ -115,6 +117,7 @@ export default function Builder({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSubmitting(true);
         setFormError("");
 
         // validating the data
@@ -171,7 +174,7 @@ export default function Builder({
                         setCookies,
                     };
 
-                    // await new Promise((resolve) => setTimeout(resolve, 1000));
+                    // await new Promise((resolve) => setTimeout(resolve, 3000));
 
                     if (initialData && originalMethod && originalRoute !== undefined) {
                         await updateData({ ...data, originalMethod, originalRoute });
@@ -202,6 +205,8 @@ export default function Builder({
             router.push(`/${method}/${encodeURIComponent(route)}/view`);
         } catch (error) {
             console.error("Operation failed:", error);
+        }finally {
+            setSubmitting(false);
         }
     };
 
@@ -362,25 +367,25 @@ export default function Builder({
                 {formError && <div className="p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-700">{formError}</div>}
 
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-gray-200 pt-5">
-                    <p className="text-xs text-gray-400">Review your configuration before submitting.</p>
-
                     <div className="flex items-center gap-2">
                         <button
-                            type="button"
-                            onClick={() => router.back()}
-                            className="px-4 py-2.5 rounded-lg border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50"
-                        >
-                            Cancel
-                        </button>
-
-                        <button
                             type="submit"
-                            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 shadow-sm"
+                            disabled={submitting}
+                            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 shadow-sm ${submitting ? "opacity-50 bg-gray-700 cursor-not-allowed" : ""}`}
                         >
                             <Save size={16} />
                             {initialData ? "Save Changes" : "Save Configuration"}
                         </button>
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => router.back()}
+                            className={`px-4 py-2.5 rounded-lg border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 ${submitting ? "opacity-50 cursor-not-allowed" : ""}`}
+                        >
+                            Cancel
+                        </button>
                     </div>
+                    <p className="text-xs text-gray-400">Review your configuration before submitting.</p>
                 </div>
             </form>
         </div>
