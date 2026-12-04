@@ -5,6 +5,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import NavBar from "@/components/nav-bar";
 import { AllApiProvider } from "@/module/all-api/provider/all-api";
 import { Suspense } from "react";
+import { Toaster } from "@/components/ui/toast";
 
 const poppins = Poppins({
     variable: "--font-poppins",
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <SidebarTrigger />
                     <AllApiProvider>{children}</AllApiProvider>
                 </SidebarProvider>
+                <Toaster />
             </body>
         </html>
     );

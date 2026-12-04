@@ -23,7 +23,7 @@ import { useBuilder } from "../provider/builder-provider";
 import { methods } from "../../constant";
 import { recordToFields } from "../util/record-to-fields";
 import { useAllApi } from "@/module/all-api/provider/all-api";
-
+import { toast } from "@/components/ui/toast";
 
 export default function Builder({
     params,
@@ -157,38 +157,52 @@ export default function Builder({
 
         // If all validations pass, save the data
         try {
-            const data = {
-                route,
-                method,
-                latency,
-                response: parsedResponse,
-                responseStatus,
-                query,
-                body,
-                getCookies,
-                setCookies,
-            };
-            if (initialData && originalMethod && originalRoute !== undefined) {
-                await updateData({ ...data, originalMethod, originalRoute });
-            } else {
-                await saveData(data);
+            await toast.promise(
+                (async () => {
+                    const data = {
+                        route,
+                        method,
+                        latency,
+                        response: parsedResponse,
+                        responseStatus,
+                        query,
+                        body,
+                        getCookies,
+                        setCookies,
+                    };
+
+                    // await new Promise((resolve) => setTimeout(resolve, 1000));
+
+                    if (initialData && originalMethod && originalRoute !== undefined) {
+                        await updateData({ ...data, originalMethod, originalRoute });
+                    } else {
+                        await saveData(data);
+                    }
+                })(),
+                {
+                    loading: "Saving configuration...",
+                    success: "Configuration saved successfully!",
+                    error: (error) => {
+                        console.error("Error saving configuration:", error);
+                        return "Error while saving configuration. Please check the console.";
+                    },
+                }
+            );
+
+            // Runs ONLY if saving succeeds
+            try {
+                await refreshApis();
+            } catch (error) {
+                toast.add({
+                    type: "error",
+                    description: "Error while refreshing API list. Please check the console for more details.",
+                });
+                console.error("Error refreshing API list:", error);
             }
+            router.push(`/${method}/${encodeURIComponent(route)}/view`);
         } catch (error) {
-            alert((error as Error).message);
-            console.error("Error saving configuration:", (error as Error).message);
-            return;
+            console.error("Operation failed:", error);
         }
-
-        try {
-            await refreshApis();
-        } catch (error) {
-            console.error("Configuration saved, but the API list could not be refreshed:", error);
-            alert("Configuration saved, but the UI could not be refreshed. Reload the page to see the changes.");
-            return;
-        }
-
-        alert(initialData ? "API configuration updated successfully." : "Configuration generated successfully.");
-        router.push(`/${method}/${encodeURIComponent(route)}/view`);
     };
 
     return (
